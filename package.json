@@ -1,0 +1,21 @@
+{
+  "name": "fengshuimaster",
+  "version": "1.0.0",
+  "private": true,
+  "description": "玄機閣 — 紅書擇日、八宅明鏡二十四山、游年星訣選號、財位文昌位與辦公風水整合系統",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c yellow,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w shared && npm run build -w server && npm run build -w client",
+    "test": "npm run test -w shared",
+    "start": "npm run start -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}

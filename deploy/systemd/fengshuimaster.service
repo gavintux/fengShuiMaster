@@ -1,0 +1,16 @@
+[Unit]
+Description=FengShuiMaster API Server (Node.js + MariaDB)
+After=network.target mariadb.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/fengShuiMaster/server
+EnvironmentFile=/opt/fengShuiMaster/server/.env
+ExecStart=/usr/bin/node /opt/fengShuiMaster/server/dist/index.js
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
