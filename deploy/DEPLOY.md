@@ -13,8 +13,9 @@
 
 2. Clone 專案並執行初始化腳本：
    ```bash
-   git clone https://github.com/gavintux/fengShuiMaster.git /opt/fengShuiMaster
-   cd /opt/fengShuiMaster
+   sudo mkdir -p /var/www
+   git clone https://github.com/gavintux/fengShuiMaster.git /var/www/fsm
+   cd /var/www/fsm
    sudo bash deploy/setup-hetzner.sh
    ```
    > 腳本會自動將子路徑規則寫入 `/etc/nginx/default.d/fsm.conf`（Rocky Linux 預設 `nginx.conf` 會自動 `include /etc/nginx/default.d/*.conf`）。
@@ -22,7 +23,7 @@
 
 3. 建立 MariaDB 專用資料庫與帳號：
    ```bash
-   mysql -u root -p < /opt/fengShuiMaster/server/sql/schema.sql
+   mysql -u root -p < /var/www/fsm/server/sql/schema.sql
    mysql -u root -p -e "
      CREATE USER IF NOT EXISTS 'fengshui'@'localhost' IDENTIFIED BY '請改為您的高強度密碼';
      GRANT ALL PRIVILEGES ON fengshuimaster.* TO 'fengshui'@'localhost';
@@ -30,9 +31,9 @@
    "
    ```
 
-4. 編輯 `/opt/fengShuiMaster/server/.env` 填入 MariaDB 密碼後重啟服務：
+4. 編輯 `/var/www/fsm/server/.env` 填入 MariaDB 密碼後重啟服務：
    ```bash
-   nano /opt/fengShuiMaster/server/.env
+   nano /var/www/fsm/server/.env
    sudo systemctl restart fengshuimaster
    curl http://127.0.0.1/fsm/api/health
    ```
@@ -58,7 +59,7 @@
 
 啟用後，每當您推送程式碼至 `main` 分支，GitHub Actions 便會自動：
 1. 執行單元測試（`npm test`）與建置（`VITE_BASE_PATH=/fsm/ npm run build`）
-2. SSH 進入 Hetzner `/opt/fengShuiMaster` 拉取最新 `main`
+2. SSH 進入 Hetzner `/var/www/fsm` 拉取最新 `main`
 3. 重建前後端、同步 `/etc/nginx/default.d/fsm.conf`、更新 SELinux 權限、重啟 `fengshuimaster` 與重載 `nginx`
 4. 驗證 `http://127.0.0.1/fsm/api/health` 正常回應！
 

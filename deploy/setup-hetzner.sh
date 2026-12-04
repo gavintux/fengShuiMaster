@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-APP_DIR="/opt/fengShuiMaster"
+APP_DIR="/var/www/fsm"
 REPO_URL="https://github.com/gavintux/fengShuiMaster.git"
 
 echo "==> 1. 檢查並安裝 Node.js 22 與 Git"
@@ -17,6 +17,7 @@ node -v
 npm -v
 
 echo "==> 2. 取得程式碼至 ${APP_DIR}"
+mkdir -p "$(dirname "${APP_DIR}")"
 if [ ! -d "${APP_DIR}/.git" ]; then
   git clone "${REPO_URL}" "${APP_DIR}"
 else

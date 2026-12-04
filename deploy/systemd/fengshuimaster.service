@@ -4,9 +4,9 @@ After=network.target mariadb.service
 
 [Service]
 Type=simple
-WorkingDirectory=/opt/fengShuiMaster/server
-EnvironmentFile=/opt/fengShuiMaster/server/.env
-ExecStart=/usr/bin/node /opt/fengShuiMaster/server/dist/index.js
+WorkingDirectory=/var/www/fsm/server
+EnvironmentFile=/var/www/fsm/server/.env
+ExecStart=/usr/bin/node /var/www/fsm/server/dist/index.js
 Restart=always
 RestartSec=3
 StandardOutput=journal
