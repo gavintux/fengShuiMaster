@@ -7,8 +7,14 @@ import type {
   OfficeRequest,
   PersonalProfile,
   PersonInput,
+  PhoneAdvisorRequest,
+  PhoneAdvisorResult,
   PlateAnalysisResult,
   PlateRequest,
+  WardrobeAnalysisResult,
+  WardrobeItemCheckRequest,
+  WardrobeItemCheckResult,
+  WardrobeRequest,
   WealthWenchangRequest,
   WealthWenchangResult,
   ZeriAnalysisResult,
@@ -29,7 +35,7 @@ export interface SavedProfile {
 
 export interface SavedRecord {
   id: number;
-  module: 'zeri' | 'bazhai' | 'plate' | 'wealth' | 'office';
+  module: 'zeri' | 'bazhai' | 'plate' | 'wealth' | 'office' | 'wardrobe';
   title: string;
   summary: string;
   payload: unknown;
@@ -74,6 +80,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(req),
     }),
+  analyzePhoneAdvisor: (req: PhoneAdvisorRequest) =>
+    requestJson<PhoneAdvisorResult>('/api/engine/phone-advisor', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }),
   analyzeWealthWenchang: (req: WealthWenchangRequest) =>
     requestJson<WealthWenchangResult>('/api/engine/wealth-wenchang', {
       method: 'POST',
@@ -81,6 +92,16 @@ export const api = {
     }),
   analyzeOffice: (req: OfficeRequest) =>
     requestJson<OfficeAnalysisResult>('/api/engine/office', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }),
+  analyzeWardrobe: (req: WardrobeRequest) =>
+    requestJson<WardrobeAnalysisResult>('/api/engine/wardrobe', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }),
+  evaluateWardrobeItem: (req: WardrobeItemCheckRequest) =>
+    requestJson<WardrobeItemCheckResult>('/api/engine/wardrobe/evaluate', {
       method: 'POST',
       body: JSON.stringify(req),
     }),

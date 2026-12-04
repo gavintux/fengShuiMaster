@@ -8,10 +8,13 @@ import { z } from 'zod';
 import {
   analyzeBazhai,
   analyzeOffice,
+  analyzePhoneAdvisor,
   analyzePlates,
+  analyzeWardrobe,
   analyzeWealthWenchang,
   analyzeZeri,
   calculatePersonalProfile,
+  evaluateWardrobeItem,
   FIVE_ELEMENTS_DETAIL,
   getGlossaryById,
   GLOSSARY_ENTRIES,
@@ -131,18 +134,19 @@ async function bootstrap() {
     }
   });
 
-  // ====== 4. 游年星訣選號 ======
+  // ====== 4. 游年星訣選號（車牌 / 手機門號） ======
   app.post('/api/engine/plate', (req, res) => {
     const schema = z.object({
       person: PersonSchema,
       mode: z.enum(['range', 'candidates']),
       purpose: z.enum(['car', 'phone', 'general']).default('car'),
-      prefix: z.string().max(10).optional(),
+      prefix: z.string().max(12).optional(),
       rangeStart: z.number().int().min(0).max(999999).optional(),
       rangeEnd: z.number().int().min(0).max(999999).optional(),
       digitLength: z.union([z.literal(3), z.literal(4), z.literal(6)]).optional(),
       candidates: z.array(z.string()).max(500).optional(),
       limit: z.number().int().min(1).max(100).optional(),
+      phoneGoal: z.enum(['balanced', 'wealth', 'career', 'romance', 'study']).optional(),
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) {
@@ -150,6 +154,24 @@ async function bootstrap() {
     }
     try {
       return res.json(analyzePlates(parsed.data));
+    } catch (err) {
+      return res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // ====== 4.5 通訊行實戰：手機品牌、顏色、保護殼通關與門號關鍵字推薦 ======
+  app.post('/api/engine/phone-advisor', (req, res) => {
+    const schema = z.object({
+      person: PersonSchema,
+      goal: z.enum(['balanced', 'wealth', 'career', 'romance', 'study']).optional(),
+      inStockBodyColorElement: z.enum(['木', '火', '土', '金', '水']).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: '手機購機推薦參數錯誤', details: parsed.error.flatten() });
+    }
+    try {
+      return res.json(analyzePhoneAdvisor(parsed.data));
     } catch (err) {
       return res.status(400).json({ error: (err as Error).message });
     }
@@ -190,6 +212,82 @@ async function bootstrap() {
     }
     try {
       return res.json(analyzeOffice(parsed.data));
+    } catch (err) {
+      return res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  // ====== 6.5 五行穿搭、品牌 Logo 與開運飾品 ======
+  app.post('/api/engine/wardrobe', (req, res) => {
+    const schema = z.object({
+      person: PersonSchema,
+      date: z.string().regex(/^\d{4}-\d{1,2}-\d{1,2}$/).optional(),
+      occasion: z
+        .enum(['daily', 'business', 'wealth', 'romance', 'study', 'protection', 'wellness'])
+        .optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: '穿搭飾品參數錯誤', details: parsed.error.flatten() });
+    }
+    try {
+      return res.json(analyzeWardrobe(parsed.data));
+    } catch (err) {
+      return res.status(400).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/engine/wardrobe/evaluate', (req, res) => {
+    const schema = z.object({
+      person: PersonSchema,
+      itemCategory: z.enum(['clothing', 'bracelet_watch', 'charm_pendant', 'ornament']),
+      itemName: z.string().max(80).optional(),
+      colorElement: z.enum(['木', '火', '土', '金', '水']),
+      shapeStyle: z.enum([
+        'round_arc',
+        'long_vertical',
+        'pointed_triangle',
+        'square_block',
+        'wave_fluid',
+        'irregular_hollow',
+      ]),
+      materialStyle: z.enum([
+        'cotton_linen',
+        'wood_agarwood',
+        'silk_velvet',
+        'leather',
+        'wool_knit',
+        'jade_ceramic',
+        'precious_metal',
+        'crystal_clear',
+        'crystal_colored',
+        'obsidian_water',
+      ]),
+      animalZodiac: z.string().max(10).optional(),
+      motifType: z
+        .enum([
+          'none',
+          'plant_flower',
+          'geometric',
+          'mountain_star',
+          'gourd_peace',
+          'pixiu_dragon',
+          'cross_skull',
+          'animal',
+        ])
+        .optional(),
+      brandId: z.string().max(50).optional(),
+      occasion: z
+        .enum(['daily', 'business', 'wealth', 'romance', 'study', 'protection', 'wellness'])
+        .optional(),
+      date: z.string().regex(/^\d{4}-\d{1,2}-\d{1,2}$/).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: '單品診斷參數錯誤', details: parsed.error.flatten() });
+    }
+    try {
+      return res.json(evaluateWardrobeItem(parsed.data));
     } catch (err) {
       return res.status(400).json({ error: (err as Error).message });
     }
@@ -251,7 +349,7 @@ async function bootstrap() {
 
   app.post('/api/records', async (req, res) => {
     const schema = z.object({
-      module: z.enum(['zeri', 'bazhai', 'plate', 'wealth', 'office']),
+      module: z.enum(['zeri', 'bazhai', 'plate', 'wealth', 'office', 'wardrobe']),
       title: z.string().min(1).max(160),
       summary: z.string().min(1).max(2000),
       payload: z.unknown(),

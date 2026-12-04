@@ -4,6 +4,8 @@ export * from './bazi.js';
 export * from './bazhai.js';
 export * from './zeri.js';
 export * from './plate.js';
+export * from './phoneAdvisor.js';
 export * from './wealthWenchang.js';
 export * from './office.js';
+export * from './wardrobe.js';
 export * from './encyclopedia.js';

@@ -241,11 +241,13 @@ export interface ZeriAnalysisResult {
   topPicks: ZeriDayResult[];
 }
 
+export type PhoneGoal = 'balanced' | 'wealth' | 'career' | 'romance' | 'study';
+
 export interface PlateRequest {
   person: PersonInput;
   mode: 'range' | 'candidates';
   purpose: 'car' | 'phone' | 'general';
-  /** Prefix letters for Taiwan license plates, e.g. BKD or ABC */
+  /** Prefix letters for Taiwan license plates (e.g. BKD) or phone digit prefix (e.g. 091234) */
   prefix?: string;
   /** Start number for range scan */
   rangeStart?: number;
@@ -257,6 +259,8 @@ export interface PlateRequest {
   candidates?: string[];
   /** Optional max results to return (default 30) */
   limit?: number;
+  /** Optional phone goal weighting when purpose === 'phone' */
+  phoneGoal?: PhoneGoal;
 }
 
 export interface DigitPairAnalysis {
@@ -299,8 +303,79 @@ export interface PlateScoreResult {
 export interface PlateAnalysisResult {
   personProfile: PersonalProfile;
   purpose: 'car' | 'phone' | 'general';
+  phoneGoal?: PhoneGoal;
   scannedCount: number;
   results: PlateScoreResult[];
+}
+
+// ====== 通訊行實戰：手機品牌、顏色、保護殼與門號一站式選配 ======
+
+export interface PhoneBrandProfile {
+  id: string;
+  name: string;
+  flagshipExamples: string;
+  logoAndDesignDesc: string;
+  primaryElements: WuXing[];
+  shapeElement: WuXing;
+  originVibe: string;
+  bestForGoals: PhoneGoal[];
+}
+
+export interface PhoneBrandRecommendation {
+  brand: PhoneBrandProfile;
+  score: number;
+  tier: '命格首選' | '相當合拍' | '平穩可用' | '宜靠機色／殼調和';
+  reasons: string[];
+  cautions: string[];
+  suggestedColorNote: string;
+}
+
+export interface PhoneColorOption {
+  element: WuXing;
+  marketingNames: string[];
+  swatches: ColorSwatch[];
+  status: '本命最旺首選' | '相生次選' | '平穩百搭' | '本命忌神（建議配殼通關）';
+  caseBridgeTip?: string;
+}
+
+export interface PhoneCaseRescuePlan {
+  bodyColorElement: WuXing;
+  bodyColorLabel: string;
+  isFavorableBody: boolean;
+  isUnfavorableBody: boolean;
+  recommendedCaseElement: WuXing;
+  recommendedCaseColors: string[];
+  recommendedCaseMaterial: string;
+  lanyardCharmTip: string;
+  wallpaperTip: string;
+  explanation: string;
+}
+
+export interface PhoneNumberKeywordTip {
+  pattern: string;
+  starsLabel: string;
+  benefit: string;
+}
+
+export interface PhoneAdvisorRequest {
+  person: PersonInput;
+  goal?: PhoneGoal;
+  /** Optional body color element currently in stock at the store to generate a case rescue plan */
+  inStockBodyColorElement?: WuXing;
+}
+
+export interface PhoneAdvisorResult {
+  personProfile: PersonalProfile;
+  goal: PhoneGoal;
+  goalLabel: string;
+  brandRecommendations: PhoneBrandRecommendation[];
+  colorRecommendations: PhoneColorOption[];
+  caseRescuePlan: PhoneCaseRescuePlan;
+  luckyTailKeywords: PhoneNumberKeywordTip[];
+  luckySingleDigits: number[];
+  avoidTailPatterns: string[];
+  accessoryTips: string[];
+  salesCopyText: string;
 }
 
 export interface WealthWenchangRequest {
@@ -418,7 +493,8 @@ export interface GlossaryEntry {
     | '八宅明鏡'
     | '紅書擇日'
     | '游年星訣選號'
-    | '財位文昌與辦公';
+    | '財位文昌與辦公'
+    | '穿搭與開運飾品';
   shortDef: string;
   detailedExplanation: string;
   practicalUsage: string;
@@ -444,4 +520,252 @@ export interface FiveElementDetail {
   healthWarning: string;
   fengshuiItems: string[];
   trigrams: Trigram[];
+}
+
+// ====== 五行穿搭、品牌 Logo 與開運飾品模組 ======
+
+export type WardrobeOccasion =
+  | 'daily'
+  | 'business'
+  | 'wealth'
+  | 'romance'
+  | 'study'
+  | 'protection'
+  | 'wellness';
+
+export type WardrobeItemCategory = 'clothing' | 'bracelet_watch' | 'charm_pendant' | 'ornament';
+
+export type ShapeStyleId =
+  | 'round_arc'
+  | 'long_vertical'
+  | 'pointed_triangle'
+  | 'square_block'
+  | 'wave_fluid'
+  | 'irregular_hollow';
+
+export type MaterialStyleId =
+  | 'cotton_linen'
+  | 'wood_agarwood'
+  | 'silk_velvet'
+  | 'leather'
+  | 'wool_knit'
+  | 'jade_ceramic'
+  | 'precious_metal'
+  | 'crystal_clear'
+  | 'crystal_colored'
+  | 'obsidian_water';
+
+export interface ColorSwatch {
+  name: string;
+  hex: string;
+  element: WuXing;
+  tone: string;
+}
+
+export interface WuXingStyleProfile {
+  element: WuXing;
+  swatches: ColorSwatch[];
+  shapes: string[];
+  patterns: string[];
+  clothingStyles: string[];
+  fabrics: string[];
+  jewelryMaterials: string[];
+  watchShapes: string[];
+  logoMotifs: string[];
+  energyVibe: string;
+}
+
+export interface DailyDressingTier {
+  tier: '大吉・貴人色' | '次吉・合作色' | '平吉・招財色' | '較平・消耗色' | '不宜・受剋色';
+  relationLabel: string;
+  element: WuXing;
+  swatches: ColorSwatch[];
+  effectSummary: string;
+  matchesPersonalFavorable: boolean;
+  clashesPersonalUnfavorable: boolean;
+  personalSynergyLabel: '天人合一首選' | '順勢可用' | '需配件通關' | '建議避開';
+  bridgeElement?: WuXing;
+  bridgeTip?: string;
+}
+
+export interface DailyDressingReport {
+  date: string;
+  lunarDateText: string;
+  dayGanZhi: string;
+  dayGanElement: WuXing;
+  dayZhiElement: WuXing;
+  dayNaYin: string;
+  tiers: DailyDressingTier[];
+  bestOverallColors: ColorSwatch[];
+  bestOverallSummary: string;
+  dayClashWarning?: string;
+}
+
+export interface BrandLogoProfile {
+  id: string;
+  name: string;
+  category: '運動休閒' | '日常服飾' | '輕奢精品' | '珠寶腕錶';
+  logoDesc: string;
+  shapeElement: WuXing;
+  colorElement: WuXing;
+  primaryElements: WuXing[];
+  animalZodiac?: string; // 對應十二生肖（如 馬、虎、猴、龍、雞、狗、兔、蛇）
+  symbolMeaning: string;
+  styleTag: string;
+}
+
+export interface BrandMatchResult {
+  brand: BrandLogoProfile;
+  score: number;
+  verdict: '極佳契合' | '加分推薦' | '平穩可用' | '須留意化解';
+  reasons: string[];
+  cautions: string[];
+  stylingTip: string;
+}
+
+export interface LifePathReport {
+  number: number;
+  masterNumber?: number;
+  archetype: string;
+  luckyColors: ColorSwatch[];
+  balanceColors: ColorSwatch[];
+  luckyShapes: string[];
+  accessoryTip: string;
+}
+
+export interface ZodiacGuardianInfo {
+  zodiac: string;
+  guardianBuddha: string;
+  blessing: string;
+  bestMotifs: string[];
+  sanHeZodiacs: string[];
+  liuHeZodiac: string;
+  tianYiZodiacs: string[];
+  avoidZodiacs: string[];
+  avoidNote: string;
+}
+
+export interface SchoolMethodReport {
+  id: string;
+  schoolName: string;
+  originTag: string;
+  effectivenessRating: string;
+  bestFor: string;
+  corePrinciple: string;
+  personalConclusion: string;
+  actionableTips: string[];
+  termId?: string;
+}
+
+export interface AccessoryBlueprint {
+  handJewelry: {
+    title: string;
+    leftHandTitle: string;
+    leftHandItems: string[];
+    rightHandTitle: string;
+    rightHandItems: string[];
+    watchRecommendation: string;
+    ringRecommendation: string;
+    careRules: string[];
+  };
+  charmsAndPendants: {
+    title: string;
+    recommendedShapes: string[];
+    recommendedMotifs: string[];
+    recommendedMaterials: string[];
+    avoidMotifs: string[];
+    guardianBuddha: string;
+    guardianBlessing: string;
+    wearingTips: string[];
+  };
+  ornamentsAndDecor: {
+    title: string;
+    recommendedColors: ColorSwatch[];
+    recommendedShapes: string[];
+    recommendedItems: string[];
+    bridgingTips: string[];
+  };
+}
+
+export interface WardrobeRequest {
+  person: PersonInput;
+  /** Target date YYYY-MM-DD (defaults to today) */
+  date?: string;
+  occasion?: WardrobeOccasion;
+}
+
+export interface WardrobeAnalysisResult {
+  personProfile: PersonalProfile;
+  date: string;
+  occasion: WardrobeOccasion;
+  occasionLabel: string;
+  occasionGuide: {
+    goal: string;
+    preferredElements: WuXing[];
+    chakraName: string;
+    chakraColors: ColorSwatch[];
+    clothingFormula: string;
+    logoShapeTip: string;
+    accessoryTip: string;
+    avoidTip: string;
+  };
+  favorableStyleProfiles: WuXingStyleProfile[];
+  unfavorableElements: WuXing[];
+  tongGuanGuide: {
+    unfavorableElement: WuXing;
+    bridgeElement: WuXing;
+    targetElement: WuXing;
+    explanation: string;
+    exampleCombo: string;
+  }[];
+  dailyDressing: DailyDressingReport;
+  zodiacGuardian: ZodiacGuardianInfo;
+  lifePath: LifePathReport;
+  accessoryBlueprint: AccessoryBlueprint;
+  brandMatches: BrandMatchResult[];
+  schoolReports: SchoolMethodReport[];
+  integrationRules: {
+    title: string;
+    priority: string;
+    detail: string;
+  }[];
+}
+
+export interface WardrobeItemCheckRequest {
+  person: PersonInput;
+  itemCategory: WardrobeItemCategory;
+  itemName?: string;
+  colorElement: WuXing;
+  shapeStyle: ShapeStyleId;
+  materialStyle: MaterialStyleId;
+  /** Optional zodiac animal on logo/charm (e.g. '馬', '龍', '虎') or 'none' */
+  animalZodiac?: string;
+  /** Optional motif type */
+  motifType?: 'none' | 'plant_flower' | 'geometric' | 'mountain_star' | 'gourd_peace' | 'pixiu_dragon' | 'cross_skull' | 'animal';
+  /** Optional brand ID from database */
+  brandId?: string;
+  occasion?: WardrobeOccasion;
+  date?: string;
+}
+
+export interface WardrobeItemCheckResult {
+  score: number;
+  tier: '上上絕配' | '開運加分' | '平穩可用' | '氣場偏沖（建議通關化解）';
+  itemSummary: string;
+  elementBreakdown: {
+    colorElement: WuXing;
+    shapeElement: WuXing;
+    materialElement: WuXing;
+    dominantElement: WuXing;
+  };
+  schoolScores: {
+    school: string;
+    score: number;
+    maxScore: number;
+    note: string;
+  }[];
+  pros: string[];
+  warnings: string[];
+  wearingAdvice: string;
+  tongGuanSolutions: string[];
 }

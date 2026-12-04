@@ -12,6 +12,7 @@ const CATEGORIES = [
   '紅書擇日',
   '游年星訣選號',
   '財位文昌與辦公',
+  '穿搭與開運飾品',
 ] as const;
 
 export const EncyclopediaPage: React.FC = () => {

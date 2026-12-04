@@ -16,7 +16,7 @@ export interface StoredProfile {
 
 export interface StoredRecord {
   id: number;
-  module: 'zeri' | 'bazhai' | 'plate' | 'wealth' | 'office';
+  module: 'zeri' | 'bazhai' | 'plate' | 'wealth' | 'office' | 'wardrobe';
   title: string;
   summary: string;
   payload: unknown;
@@ -175,7 +175,7 @@ export async function initDataStore(): Promise<DataStore> {
     await pool.query(`
       CREATE TABLE IF NOT EXISTS analysis_records (
         id INT AUTO_INCREMENT PRIMARY KEY,
-        module ENUM('zeri', 'bazhai', 'plate', 'wealth', 'office') NOT NULL,
+        module ENUM('zeri', 'bazhai', 'plate', 'wealth', 'office', 'wardrobe') NOT NULL,
         title VARCHAR(160) NOT NULL,
         summary TEXT NOT NULL,
         payload_json JSON NOT NULL,
@@ -183,6 +183,16 @@ export async function initDataStore(): Promise<DataStore> {
         INDEX idx_module_created (module, created_at DESC)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
+
+    // 確保既有的 MariaDB 資料表自動擴充 wardrobe 模組
+    try {
+      await pool.query(`
+        ALTER TABLE analysis_records
+        MODIFY COLUMN module ENUM('zeri', 'bazhai', 'plate', 'wealth', 'office', 'wardrobe') NOT NULL
+      `);
+    } catch {
+      // ignore if already up-to-date or restricted
+    }
 
     console.log(`[DB] 已連線至 MariaDB (${host}/${process.env.DB_NAME || 'fengshuimaster'})`);
 

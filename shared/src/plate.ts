@@ -3,6 +3,7 @@ import type {
   BazhaiStar,
   DigitPairAnalysis,
   PersonalProfile,
+  PhoneGoal,
   PlateAnalysisResult,
   PlateRequest,
   PlateScoreResult,
@@ -222,18 +223,33 @@ function parseDigitPairs(digits: string): DigitPairAnalysis[] {
   return pairs;
 }
 
+function formatTaiwanPhone(digits: string): string {
+  if (digits.length === 10 && digits.startsWith('09')) {
+    return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7)}`;
+  }
+  return digits;
+}
+
 export function evaluateSinglePlate(
   rawPlate: string,
   personProfile: PersonalProfile,
   purpose: 'car' | 'phone' | 'general',
+  phoneGoal: PhoneGoal = 'balanced',
 ): PlateScoreResult {
   const cleaned = rawPlate.trim().toUpperCase();
   const lettersOnly = cleaned.replace(/[^A-Z]/g, '');
   const digitsOnly = cleaned.replace(/[^0-9]/g, '');
-  const displayPlate = lettersOnly ? `${lettersOnly}-${digitsOnly}` : digitsOnly;
+  const isTaiwanMobile = purpose === 'phone' && digitsOnly.length === 10 && digitsOnly.startsWith('09');
+  const displayPlate = lettersOnly
+    ? `${lettersOnly}-${digitsOnly}`
+    : isTaiwanMobile
+      ? formatTaiwanPhone(digitsOnly)
+      : digitsOnly;
 
   // ====== 維度一：八星數字磁場 ======
-  const pairs = parseDigitPairs(digitsOnly);
+  // 台灣手機 09 開頭為電信固定識別碼，依游年星訣實務略過前兩碼「09」，以「後 8 碼」為核心磁場
+  const effectiveDigitsForPairs = isTaiwanMobile ? digitsOnly.slice(2) : digitsOnly;
+  const pairs = parseDigitPairs(effectiveDigitsForPairs);
   const starCounts: Record<BazhaiStar, number> = {
     生氣: 0,
     天醫: 0,
@@ -259,22 +275,33 @@ export function evaluateSinglePlate(
     const zeroFactor = p.hasZeroHidden ? 0.72 : 1.0;
     const fiveFactor = p.hasFiveAmplifier ? 1.15 : 1.0;
 
+    // 手機需求目標加權係數
+    const goalBoost = (star: BazhaiStar): number => {
+      if (purpose !== 'phone') return 1.0;
+      if (phoneGoal === 'wealth' && (star === '天醫' || star === '生氣')) return 1.2;
+      if (phoneGoal === 'career' && (star === '延年' || star === '天醫')) return 1.2;
+      if (phoneGoal === 'romance' && (star === '生氣' || star === '天醫')) return 1.18;
+      if (phoneGoal === 'study' && (star === '生氣' || star === '伏位' || star === '延年')) return 1.18;
+      return 1.0;
+    };
+
     if (p.star === '生氣') {
-      magneticScore += (9 + levelFactor * 2.2) * endWeight * fiveFactor * zeroFactor;
+      magneticScore += (9 + levelFactor * 2.2) * endWeight * fiveFactor * zeroFactor * goalBoost('生氣');
     } else if (p.star === '天醫') {
-      magneticScore += (10 + levelFactor * 2.4) * endWeight * fiveFactor * zeroFactor;
+      magneticScore += (10 + levelFactor * 2.4) * endWeight * fiveFactor * zeroFactor * goalBoost('天醫');
     } else if (p.star === '延年') {
-      magneticScore += (9.5 + levelFactor * 2.2) * endWeight * fiveFactor * zeroFactor;
+      magneticScore += (9.5 + levelFactor * 2.2) * endWeight * fiveFactor * zeroFactor * goalBoost('延年');
     } else if (p.star === '伏位') {
-      magneticScore += (p.hasZeroHidden ? -2 : 4) * endWeight;
+      magneticScore += (p.hasZeroHidden ? -2 : 4 * goalBoost('伏位')) * endWeight;
     } else if (p.star === '五鬼') {
-      const carPenalty = purpose === 'car' ? 1.35 : 1.0;
+      const carPenalty = purpose === 'car' ? 1.35 : 1.05;
       magneticScore -= (11 + levelFactor * 2.5) * endWeight * carPenalty * (p.hasFiveAmplifier ? 1.2 : 1);
     } else if (p.star === '絕命') {
       const carPenalty = purpose === 'car' ? 1.25 : 1.0;
       magneticScore -= (10 + levelFactor * 2.2) * endWeight * carPenalty * (p.hasFiveAmplifier ? 1.15 : 1);
     } else if (p.star === '六煞') {
-      magneticScore -= (7.5 + levelFactor * 1.8) * endWeight;
+      const romancePenalty = purpose === 'phone' && phoneGoal === 'romance' ? 1.15 : 1.0;
+      magneticScore -= (7.5 + levelFactor * 1.8) * endWeight * romancePenalty;
     } else if (p.star === '禍害') {
       magneticScore -= (8 + levelFactor * 1.8) * endWeight;
     }
@@ -339,9 +366,17 @@ export function evaluateSinglePlate(
           : `尾數落「絕命（${lastPair.raw}）」，結尾起伏過大不易守成。`,
       );
     } else if (lastPair.star === '禍害') {
-      warnings.push(`尾數見「禍害（${lastPair.raw}）」，容易有小擦撞或口角耗損。`);
+      warnings.push(
+        purpose === 'phone'
+          ? `尾數見「禍害（${lastPair.raw}）」，通話溝通容易有口角是非或客訴耗神。`
+          : `尾數見「禍害（${lastPair.raw}）」，容易有小擦撞或口角耗損。`,
+      );
     } else if (lastPair.star === '六煞') {
-      warnings.push(`尾數見「六煞（${lastPair.raw}）」，容易情緒煩躁或人際小糾紛。`);
+      warnings.push(
+        purpose === 'phone'
+          ? `尾數見「六煞（${lastPair.raw}）」，容易情緒煩躁、猶豫或招偏桃花糾紛。`
+          : `尾數見「六煞（${lastPair.raw}）」，容易情緒煩躁或人際小糾紛。`,
+      );
     }
   }
 
@@ -456,7 +491,12 @@ export function evaluateSinglePlate(
 
 export function analyzePlates(req: PlateRequest): PlateAnalysisResult {
   const personProfile = calculatePersonalProfile(req.person);
-  const prefix = (req.prefix ?? '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+  const rawPrefix = (req.prefix ?? '').trim().toUpperCase();
+  const prefix =
+    req.purpose === 'phone'
+      ? rawPrefix.replace(/[^0-9]/g, '')
+      : rawPrefix.replace(/[^A-Z]/g, '');
+  const phoneGoal: PhoneGoal = req.phoneGoal ?? 'balanced';
   const limit = Math.max(1, Math.min(100, req.limit ?? 30));
 
   const targetPlates: string[] = [];
@@ -468,8 +508,15 @@ export function analyzePlates(req: PlateRequest): PlateAnalysisResult {
       if (!cleaned) continue;
       // 檢查是否有數字
       if (!/\d/.test(cleaned)) continue;
-      // 若使用者只打數字但有填全域 prefix，幫他補上
-      if (!/[A-Za-z]/.test(cleaned) && prefix) {
+      if (req.purpose === 'phone') {
+        const onlyDigits = cleaned.replace(/[^0-9]/g, '');
+        if (prefix && !onlyDigits.startsWith(prefix) && onlyDigits.length <= 6) {
+          targetPlates.push(`${prefix}${onlyDigits}`);
+        } else {
+          targetPlates.push(onlyDigits);
+        }
+      } else if (!/[A-Za-z]/.test(cleaned) && prefix) {
+        // 若使用者只打數字但有填全域 prefix，幫他補上
         targetPlates.push(`${prefix}-${cleaned}`);
       } else {
         targetPlates.push(cleaned);
@@ -483,12 +530,18 @@ export function analyzePlates(req: PlateRequest): PlateAnalysisResult {
     const count = Math.min(end - start + 1, maxScan);
     for (let i = 0; i < count; i++) {
       const numStr = String(start + i).padStart(digitLen, '0');
-      targetPlates.push(prefix ? `${prefix}-${numStr}` : numStr);
+      if (req.purpose === 'phone') {
+        targetPlates.push(prefix ? `${prefix}${numStr}` : numStr);
+      } else {
+        targetPlates.push(prefix ? `${prefix}-${numStr}` : numStr);
+      }
     }
   }
 
   const deduped = Array.from(new Set(targetPlates));
-  const evaluated = deduped.map((p) => evaluateSinglePlate(p, personProfile, req.purpose));
+  const evaluated = deduped.map((p) =>
+    evaluateSinglePlate(p, personProfile, req.purpose, phoneGoal),
+  );
 
   evaluated.sort((a, b) => {
     if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
@@ -499,6 +552,7 @@ export function analyzePlates(req: PlateRequest): PlateAnalysisResult {
   return {
     personProfile,
     purpose: req.purpose,
+    phoneGoal: req.purpose === 'phone' ? phoneGoal : undefined,
     scannedCount: deduped.length,
     results: evaluated.slice(0, limit),
   };

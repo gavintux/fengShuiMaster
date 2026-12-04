@@ -8,6 +8,7 @@ import {
   Landmark,
   LayoutDashboard,
   Menu,
+  Shirt,
   X,
 } from 'lucide-react';
 import { ProfileProvider, useProfile } from './context/ProfileContext';
@@ -18,6 +19,7 @@ import { BazhaiPage } from './pages/BazhaiPage';
 import { PlatePage } from './pages/PlatePage';
 import { WealthWenchangPage } from './pages/WealthWenchangPage';
 import { OfficePage } from './pages/OfficePage';
+import { WardrobePage } from './pages/WardrobePage';
 import { EncyclopediaPage } from './pages/EncyclopediaPage';
 
 const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: React.FC<{ className?: string }> }[] = [
@@ -27,6 +29,7 @@ const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: React.FC
   { id: 'plate', label: '游年星訣選號', shortLabel: '選號', icon: Car },
   { id: 'wealth', label: '財位與文昌位', shortLabel: '財位', icon: Landmark },
   { id: 'office', label: '辦公桌擺放', shortLabel: '辦公', icon: Briefcase },
+  { id: 'wardrobe', label: '穿搭與飾品', shortLabel: '穿搭', icon: Shirt },
   { id: 'encyclopedia', label: '風水命理百科', shortLabel: '百科', icon: BookOpen },
 ];
 
@@ -134,6 +137,7 @@ const AppShell: React.FC = () => {
         {activeTab === 'plate' && <PlatePage />}
         {activeTab === 'wealth' && <WealthWenchangPage />}
         {activeTab === 'office' && <OfficePage />}
+        {activeTab === 'wardrobe' && <WardrobePage />}
         {activeTab === 'encyclopedia' && <EncyclopediaPage />}
       </main>
 

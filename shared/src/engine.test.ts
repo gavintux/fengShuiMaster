@@ -2,14 +2,19 @@ import { describe, expect, it } from 'vitest';
 import {
   analyzeBazhai,
   analyzeOffice,
+  analyzePhoneAdvisor,
   analyzePlates,
+  analyzeWardrobe,
   analyzeWealthWenchang,
   analyzeZeri,
   calculatePersonalProfile,
   computeAnnualFlyingStars,
   computeKuaNumber,
+  computeLifePathNumber,
   degreeToMountain24,
+  evaluateWardrobeItem,
   getBazhaiStar,
+  getTongGuanBridge,
 } from './index.js';
 
 describe('三元命卦與八字計算 (bazi)', () => {
@@ -153,5 +158,168 @@ describe('財位文昌位與辦公桌佈局 (wealthWenchang & office)', () => {
     });
     expect(office.bestSpot.sector).toBeTruthy();
     expect(office.recommendations.length).toBe(8);
+  });
+});
+
+describe('五行穿搭、品牌 Logo 與開運飾品引擎 (wardrobe)', () => {
+  const samplePerson = {
+    name: '林先生',
+    gender: 'male' as const,
+    birthDate: '1984-05-18',
+    birthHour: 9,
+  };
+
+  it('正確計算五行通關橋樑與西方生命靈數', () => {
+    // 金剋木 -> 水通關（金生水、水生木）
+    expect(getTongGuanBridge('金', '木').bridge).toBe('水');
+    // 木剋土 -> 火通關（木生火、火生土）
+    expect(getTongGuanBridge('木', '土').bridge).toBe('火');
+    // 1984-05-18 => 1+9+8+4+0+5+1+8 = 36 => 9
+    const lp = computeLifePathNumber('1984-05-18');
+    expect(lp.number).toBe(9);
+  });
+
+  it('能輸出完整的個人穿搭、每日干支穿衣、品牌排行與五大跨學派報告', () => {
+    const res = analyzeWardrobe({
+      person: samplePerson,
+      date: '2026-12-04',
+      occasion: 'business',
+    });
+
+    expect(res.dailyDressing.tiers.length).toBe(5);
+    expect(res.schoolReports.length).toBe(5);
+    expect(res.brandMatches.length).toBeGreaterThanOrEqual(25);
+    expect(res.zodiacGuardian.zodiac).toBe('鼠');
+    expect(res.zodiacGuardian.guardianBuddha).toBe('千手觀音菩薩');
+
+    // 屬鼠者正沖「馬」，確認帶有午馬標誌的品牌有明確警示，而三合「猴/龍」品牌得分較高
+    const polo = res.brandMatches.find((b) => b.brand.id === 'polo-ralph-lauren');
+    const bape = res.brandMatches.find((b) => b.brand.id === 'bape');
+    expect(polo).toBeTruthy();
+    expect(bape).toBeTruthy();
+    expect(polo!.cautions.some((c) => c.includes('正沖'))).toBe(true);
+    expect(bape!.reasons.some((r) => r.includes('三合'))).toBe(true);
+  });
+
+  it('單品即時診斷能區分喜用三合高分單品與忌神正沖低分單品，並正確給出左右手配戴法則', () => {
+    const profile = calculatePersonalProfile(samplePerson);
+    const favEl = profile.favorableElements[0];
+    const unfavEl = profile.unfavorableElements[0];
+
+    const goodItem = evaluateWardrobeItem({
+      person: samplePerson,
+      itemCategory: 'charm_pendant',
+      itemName: '六合貴人玉墜',
+      colorElement: favEl,
+      shapeStyle: favEl === '金' ? 'round_arc' : favEl === '木' ? 'long_vertical' : favEl === '水' ? 'wave_fluid' : favEl === '火' ? 'pointed_triangle' : 'square_block',
+      materialStyle: favEl === '木' ? 'wood_agarwood' : favEl === '金' ? 'precious_metal' : favEl === '水' ? 'obsidian_water' : favEl === '火' ? 'crystal_colored' : 'jade_ceramic',
+      animalZodiac: profile.liuHeZodiac,
+      motifType: 'animal',
+      occasion: 'daily',
+      date: '2026-12-04',
+    });
+
+    const badItem = evaluateWardrobeItem({
+      person: samplePerson,
+      itemCategory: 'charm_pendant',
+      itemName: '正沖忌神吊飾',
+      colorElement: unfavEl,
+      shapeStyle: 'irregular_hollow',
+      materialStyle: unfavEl === '木' ? 'cotton_linen' : unfavEl === '金' ? 'precious_metal' : unfavEl === '水' ? 'obsidian_water' : unfavEl === '火' ? 'crystal_colored' : 'wool_knit',
+      animalZodiac: profile.chongZodiac,
+      motifType: 'animal',
+      occasion: 'daily',
+      date: '2026-12-04',
+    });
+
+    expect(goodItem.score).toBeGreaterThan(badItem.score + 20);
+    expect(badItem.warnings.some((w) => w.includes('正沖'))).toBe(true);
+    expect(badItem.tongGuanSolutions.length).toBeGreaterThan(0);
+
+    // 檢查手飾左進右出法則：黑曜石建議右手排濁，一般喜用飾品建議左手吸納
+    const obsidianBracelet = evaluateWardrobeItem({
+      person: samplePerson,
+      itemCategory: 'bracelet_watch',
+      colorElement: '水',
+      shapeStyle: 'round_arc',
+      materialStyle: 'obsidian_water',
+      occasion: 'protection',
+    });
+    expect(obsidianBracelet.wearingAdvice).toContain('右手');
+
+    const wealthBracelet = evaluateWardrobeItem({
+      person: samplePerson,
+      itemCategory: 'bracelet_watch',
+      colorElement: '土',
+      shapeStyle: 'round_arc',
+      materialStyle: 'jade_ceramic',
+      occasion: 'wealth',
+    });
+    expect(wealthBracelet.wearingAdvice).toContain('左手');
+  });
+});
+
+describe('通訊行實戰：手機購機（品牌／機色／保護殼通關）與 09 門號選號 (phoneAdvisor & plate)', () => {
+  const samplePerson = {
+    name: '林先生',
+    gender: 'male' as const,
+    birthDate: '1984-05-18',
+    birthHour: 9,
+  };
+
+  it('能為命主產出 11 大手機品牌排行、開運色、忌神實機保護殼通關方案與 LINE 文案', () => {
+    const profile = calculatePersonalProfile(samplePerson);
+    const unfavEl = profile.unfavorableElements[0];
+
+    const res = analyzePhoneAdvisor({
+      person: samplePerson,
+      goal: 'wealth',
+      inStockBodyColorElement: unfavEl,
+    });
+
+    expect(res.brandRecommendations.length).toBe(11);
+    expect(res.brandRecommendations[0].score).toBeGreaterThanOrEqual(
+      res.brandRecommendations[res.brandRecommendations.length - 1].score,
+    );
+    expect(res.colorRecommendations.length).toBe(5);
+    expect(res.colorRecommendations[0].status).toBe('本命最旺首選');
+    expect(res.caseRescuePlan.isUnfavorableBody).toBe(true);
+    expect(res.caseRescuePlan.recommendedCaseElement).not.toBe(unfavEl);
+    expect(res.luckyTailKeywords.length).toBeGreaterThanOrEqual(3);
+    expect(res.salesCopyText).toContain('林先生');
+    expect(res.salesCopyText).toContain('手機品牌推薦');
+  });
+
+  it('手機門號模式能正確格式化 09XX-XXX-XXX、略過固定字頭 09 並分辨吉凶門號', () => {
+    const res = analyzePlates({
+      person: samplePerson,
+      mode: 'candidates',
+      purpose: 'phone',
+      phoneGoal: 'wealth',
+      candidates: ['0912-141-319', '0988-678-913', '0921-791-812'],
+    });
+
+    expect(res.results.length).toBe(3);
+    expect(res.results[0].plate).toMatch(/^09\d{2}-\d{3}-\d{3}$/);
+    // 略過前兩碼 09 後，8 碼解析出的 pairs 不應包含 '09'
+    expect(res.results[0].pairs[0].raw.startsWith('09')).toBe(false);
+    // 吉星門號分數明顯高於五鬼絕命門號 0921-791-812
+    const bad = res.results.find((r) => r.plate === '0921-791-812');
+    expect(bad).toBeTruthy();
+    expect(res.results[0].totalScore).toBeGreaterThan(bad!.totalScore);
+
+    // 測試手機前綴區間掃描（091234 + 4 碼）
+    const rangeRes = analyzePlates({
+      person: samplePerson,
+      mode: 'range',
+      purpose: 'phone',
+      prefix: '091234',
+      digitLength: 4,
+      rangeStart: 1410,
+      rangeEnd: 1425,
+      limit: 5,
+    });
+    expect(rangeRes.scannedCount).toBe(16);
+    expect(rangeRes.results[0].plate).toMatch(/^0912-341-4\d{2}$/);
   });
 });

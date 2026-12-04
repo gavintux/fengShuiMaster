@@ -21,10 +21,10 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 歷史分析與收藏紀錄（擇日吉課、八宅羅盤、車牌選號、財位文昌、辦公桌）
+-- 歷史分析與收藏紀錄（擇日吉課、八宅羅盤、車牌選號、財位文昌、辦公桌、穿搭飾品）
 CREATE TABLE IF NOT EXISTS analysis_records (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  module ENUM('zeri', 'bazhai', 'plate', 'wealth', 'office') NOT NULL,
+  module ENUM('zeri', 'bazhai', 'plate', 'wealth', 'office', 'wardrobe') NOT NULL,
   title VARCHAR(160) NOT NULL,
   summary TEXT NOT NULL,
   payload_json JSON NOT NULL,

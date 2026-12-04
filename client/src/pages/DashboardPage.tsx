@@ -7,6 +7,7 @@ import {
   Car,
   Compass,
   Landmark,
+  Shirt,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -15,7 +16,15 @@ import { PersonFormBar } from '../components/PersonFormBar';
 import { TermBadge } from '../components/TermBadge';
 import { api, type SavedRecord } from '../api';
 
-export type NavTab = 'dashboard' | 'zeri' | 'bazhai' | 'plate' | 'wealth' | 'office' | 'encyclopedia';
+export type NavTab =
+  | 'dashboard'
+  | 'zeri'
+  | 'bazhai'
+  | 'plate'
+  | 'wealth'
+  | 'office'
+  | 'wardrobe'
+  | 'encyclopedia';
 
 interface DashboardPageProps {
   onNavigate: (tab: NavTab) => void;
@@ -47,9 +56,9 @@ const MODULES: {
   },
   {
     id: 'plate',
-    title: '游年星訣・車牌選號',
-    subtitle: '支援 3／4／6 碼與號段區間掃描，整合「八星數字磁場」與「號碼起八卦對照個人命卦游年」優先排序。',
-    badge: '雙軌選號',
+    title: '游年星訣・車牌／手機購機與選號',
+    subtitle: '雙軌整合八星數字磁場與命卦游年，內建通訊行實戰「手機品牌排行、開運機身色、保護殼通關與 09 門號選配」。',
+    badge: '車牌＋手機',
     icon: Car,
     accent: 'text-[#2C6B54] bg-[#2C6B54]/10',
   },
@@ -70,6 +79,14 @@ const MODULES: {
     accent: 'text-[#2B4C6F] bg-[#2B4C6F]/10',
   },
   {
+    id: 'wardrobe',
+    title: '五行穿搭・品牌 Logo 與開運飾品',
+    subtitle: '整合八字喜用通關、每日五行穿衣、生肖貴人本命佛、品牌 Logo 象數與左進右出生命靈數，解決衣飾挑選難題。',
+    badge: '五大跨派',
+    icon: Shirt,
+    accent: 'text-[#9A3A5B] bg-[#9A3A5B]/10',
+  },
+  {
     id: 'encyclopedia',
     title: '命理與風水百科教室',
     subtitle: '收錄二十四山、八卦、五行相生相剋與人體五臟六腑對應圖解，隨時邊查結果邊精進風水實學。',
@@ -85,6 +102,7 @@ const MODULE_LABELS: Record<SavedRecord['module'], string> = {
   plate: '游年選號',
   wealth: '財位文昌',
   office: '辦公佈局',
+  wardrobe: '穿搭飾品',
 };
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
@@ -291,9 +309,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* 六大核心功能模組入口 */}
+      {/* 七大核心功能模組入口 */}
       <section className="space-y-3">
-        <h2 className="font-serif-tc text-lg font-bold text-[#1F1B16]">六大核心系統模組</h2>
+        <h2 className="font-serif-tc text-lg font-bold text-[#1F1B16]">七大核心系統模組</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {MODULES.map((m) => {
             const Icon = m.icon;
